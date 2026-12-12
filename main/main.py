@@ -8,7 +8,7 @@ def main(NeuralConfigDatabase, SynapsesDatabase, NeuralStateDatabase, Input):
 
     pending_tasks = []
     for i in NeuralStateDatabase:
-        if NeuralStateDatabase[i]["y"] != "NOT Activate":
+        if NeuralStateDatabase[i]["y"] != 0:
             pending_tasks.append(i)
 
     task_dispatch_list = {}
@@ -40,11 +40,11 @@ def main(NeuralConfigDatabase, SynapsesDatabase, NeuralStateDatabase, Input):
 
     pending_changes = {}
     for i in task_dispatch_list:
-        pending_changes[i] = tanh(task_dispatch_list[i] - NeuralConfigDatabase[i]["bias"])
+        pending_changes[i] = (tanh(task_dispatch_list[i] - NeuralConfigDatabase[i]["bias"]) + 1) / 2
 
     for i in pending_tasks:
         if i not in pending_changes:
-            pending_changes[i] = "NOT Activate"
+            pending_changes[i] = 0
 
     for i in pending_changes:
         NeuralStateDatabase[i]["y"] = pending_changes[i]
