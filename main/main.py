@@ -1,10 +1,16 @@
-# 版本号2.6.3.0
+# 版本号2.7.0.0
 from math import tanh
 
 
 def main(NeuralConfigDatabase, SynapsesDatabase, NeuralStateDatabase, Input):
 
     print(Input)
+
+    # ── 兼容层：把老数据库里的字符串哨兵 "NOT Activate" 转成数值 0 ──
+    for i in NeuralStateDatabase:
+        y = NeuralStateDatabase[i]["y"]
+        if not isinstance(y, (int, float)) or y == 0:
+            NeuralStateDatabase[i]["y"] = 0
 
     pending_tasks = []
     for i in NeuralStateDatabase:

@@ -417,19 +417,23 @@ class ChatWorkspaceWindow(QMainWindow):
         if self.closing:
             return
         outputs = result["outputs"]
-        # 输出 0/1：鼠标 X/Y；输出 2：视野 Y；输出 3：大于 0 时点击一次。
+        # 新版 y ∈ [0,1]，以 0.5 为中点映射到双向位移：
+        #   y=0.0 → -dim*0.5（最左/最上）
+        #   y=0.5 → 0（不动）
+        #   y=1.0 → +dim*0.5（最右/最下）
+        # 输出 3 点击阈值 > 0.5。
         self.cursor_x = clamp(
-            self.cursor_x + SCREEN_W * outputs[0], 0.0, float(SCREEN_W)
+            self.cursor_x + SCREEN_W * (outputs[0] - 0.5), 0.0, float(SCREEN_W)
         )
         self.cursor_y = clamp(
-            self.cursor_y + SCREEN_H * outputs[1], 0.0, float(SCREEN_H)
+            self.cursor_y + SCREEN_H * (outputs[1] - 0.5), 0.0, float(SCREEN_H)
         )
         self.view_y = clamp(
-            self.view_y + SCREEN_H * outputs[2],
+            self.view_y + SCREEN_H * (outputs[2] - 0.5),
             VIEW_H / 2.0,
             SCREEN_H - VIEW_H / 2.0,
         )
-        click = outputs[3] > 0.0
+        click = outputs[3] > 0.5
         script = (
             f"qdrnSetState({self.cursor_x:.6f}, {self.cursor_y:.6f}, {self.view_y:.6f});"
         )

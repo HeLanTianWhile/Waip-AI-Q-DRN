@@ -102,8 +102,8 @@ class Network:
                 self._A = None
                 self._Amask = None
 
-        # 状态：NaN = NOT Activate
-        self.y = np.full(self.N, np.nan, dtype=np.float64)
+        # 状态：0.0 = NOT Activate，>0 = 激活值（[0, 1] 连续）
+        self.y = np.full(self.N, 0.0, dtype=np.float64)
 
     @classmethod
     def from_arrays(cls, biases, roles, ipidx, a, b, w, d=None):
@@ -162,21 +162,18 @@ class Network:
                 self._A = None
                 self._Amask = None
 
-        self.y = np.full(self.N, np.nan, dtype=np.float64)
+        self.y = np.full(self.N, 0.0, dtype=np.float64)
         return self
 
     def reset_state(self):
-        self.y.fill(np.nan)
+        self.y.fill(0.0)
 
     def _sanitize(self):
-        """inf → ±1，NaN 保持（= NOT Activate）。与 ChatWorkspace._sanitize_state 一致。"""
+        """inf/NaN → 钳到 [0, 1] 合法值。"""
         if self.y.size:
-            pos = np.isposinf(self.y)
-            neg = np.isneginf(self.y)
-            if pos.any():
-                self.y[pos] = 1.0
-            if neg.any():
-                self.y[neg] = -1.0
+            self.y[~np.isfinite(self.y)] = 0.0
+            self.y[self.y < 0] = 0.0
+            self.y[self.y > 1] = 1.0
 
     def inject(self, pixels, cursor_x, cursor_y, view_y):
         """pixels: 长度 74880 的灰度字节（0-255）或可转 np.uint8 的序列。"""
@@ -184,7 +181,7 @@ class Network:
             if isinstance(pixels, (bytes, bytearray, memoryview)) \
             else np.asarray(pixels, dtype=np.float64)
         vals = g / 255.0
-        vals[g == 0] = np.nan
+        # 像素值 0 → y=0.0（未激活），非 0 → 归一化灰度 [0.004, 1.0]
         self.y[self.input_idx[:PIXEL_COUNT]] = vals
 
         positions = (
@@ -193,11 +190,11 @@ class Network:
         )
         for offset, value in enumerate(positions):
             idx = self.input_idx[PIXEL_COUNT + offset]
-            self.y[idx] = float(value) if value else np.nan
+            self.y[idx] = float(value) if value else 0.0
 
     def propagate(self):
         self._sanitize()
-        active = ~np.isnan(self.y)
+        active = self.y > 0                              # 0=未激活，>0=激活
         ys = self.y.copy()
         ys[~active] = 0.0
         if self._A is not None:
@@ -212,18 +209,14 @@ class Network:
             touched = np.bincount(
                 self.tgt, weights=edge_active.astype(np.float64), minlength=self.N
             ) > 0
-        new_y = np.full(self.N, np.nan)
+        new_y = np.full(self.N, 0.0, dtype=np.float64)    # 未 touched 的 → 0.0（未激活）
         if touched.any():
-            new_y[touched] = np.tanh(task[touched] - self.bias[touched])
+            # 与 main/main.py 新版激活函数一致：(tanh(Σ−bias)+1)/2 → [0, 1]
+            new_y[touched] = (np.tanh(task[touched] - self.bias[touched]) + 1.0) / 2.0
         self.y = new_y
         self._sanitize()
 
     def read_outputs(self):
+        """输出层返回 [0, 1] 连续值（与 main.py 新版语义一致）。"""
         out = self.y[self.output_idx]
-        result = []
-        for v in out:
-            if np.isfinite(v):
-                result.append(float(v))
-            else:
-                result.append(0.0)
-        return result
+        return [float(v) for v in out]

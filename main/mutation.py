@@ -17,9 +17,15 @@ def _nid(i):
 
 def _new_syn(x, y):
     pair = [x, y] if random.random() < 0.5 else [y, x]
-    return {"Weight": random.uniform(-1.0, 1.0),
+    # Weight ∈ [-1, 1]：正=激活，负=抑制
+    return {"Weight": math.tanh(random.uniform(-1.0, 1.0)),
             "Connection Target": pair,
             "Type": UNI_SYN if random.random() < 0.5 else BI_SYN}
+
+
+def _new_bias():
+    """bias ∈ [0, 1]：阈值，和 data_into 初始化、main.py 的 (tanh+1)/2 语义对齐。"""
+    return (math.tanh(random.uniform(-1.0, 1.0)) + 1.0) / 2.0
 
 
 def _split_roles(cfg):
@@ -73,13 +79,15 @@ def mutation(cfg_parent, syn_parent, mutation_rate=0.001):
         n = min(max(1, round(len(hidden_ids) * mutation_rate)), len(hidden_ids))
         picked = random.sample(hidden_ids, n)
         for nid in picked:
-            cfg[nid]["bias"] = math.tanh(cfg[nid]["bias"] + random.uniform(-1.0, 1.0))
+            # bias ∈ [0, 1]：(tanh(x)+1)/2，和 main.py 激活函数对齐
+            cfg[nid]["bias"] = (math.tanh(cfg[nid]["bias"] * 2.0 - 1.0
+                                          + random.uniform(-1.0, 1.0)) + 1.0) / 2.0
 
         if random.random() < P_ADD_NEU:
             nxt = max(int(k) for k in cfg) + 1
             for _ in range(random.randint(1, 2)):
                 new = _nid(nxt)
-                cfg[new] = {"bias": random.uniform(-1.0, 1.0), "IP": ["Normal", nxt]}
+                cfg[new] = {"bias": _new_bias(), "IP": ["Normal", nxt]}
                 nxt += 1
                 nxt_s = max(int(k) for k in syn) + 1
                 for _ in range(random.randint(1, 5)):
@@ -97,6 +105,8 @@ def mutation(cfg_parent, syn_parent, mutation_rate=0.001):
     if cat["io"]:
         n = min(max(1, round(len(io_ids) * mutation_rate)), len(io_ids))
         for nid in random.sample(io_ids, n):
-            cfg[nid]["bias"] = math.tanh(cfg[nid]["bias"] + random.uniform(-1.0, 1.0))
+            # bias ∈ [0, 1]：和 main.py 激活函数对齐
+            cfg[nid]["bias"] = (math.tanh(cfg[nid]["bias"] * 2.0 - 1.0
+                                          + random.uniform(-1.0, 1.0)) + 1.0) / 2.0
 
     return cfg, syn

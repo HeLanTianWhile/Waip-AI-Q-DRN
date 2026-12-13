@@ -18,25 +18,25 @@ def data_into(input=74884, output=4, memory=500, Normal=2000):
         index += 1
         s = str(index).zfill(4)  
         NeuralConfigDatabase[s] = {"bias": random.uniform(0, 1.0), "IP": ["Input", i]}
-        NeuralStateDatabase[s] = {"y": "0"}
+        NeuralStateDatabase[s] = {"y": 0}
         input_list.append(s)
     for i in range(output):
         index += 1
         s = str(index).zfill(4)  
         NeuralConfigDatabase[s] = {"bias": random.uniform(0, 1.0), "IP": ["Output", i]}
-        NeuralStateDatabase[s] = {"y": "0"}
+        NeuralStateDatabase[s] = {"y": 0}
         output_list.append(s)
     for i in range(memory):
         index += 1
         s = str(index).zfill(4)  
         NeuralConfigDatabase[s] = {"bias": random.uniform(0, 1.0), "IP": ["Memory", i]}
-        NeuralStateDatabase[s] = {"y": "0"}
+        NeuralStateDatabase[s] = {"y": 0}
         memory_list.append(s)
     for i in range(Normal):
         index += 1
         s = str(index).zfill(4)  
         NeuralConfigDatabase[s] = {"bias": random.uniform(0, 1.0), "IP": ["Normal", i]}
-        NeuralStateDatabase[s] = {"y": "0"}
+        NeuralStateDatabase[s] = {"y": 0}
         normal_list.append(s)
 
     for i in range(len(memory_list)):

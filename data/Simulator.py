@@ -261,13 +261,17 @@ def evaluate(cfg, syn, screen, ticks=TICKS_PER_RUN, cursor_overlay=True,
         net.propagate()
         outputs = net.read_outputs()
 
-        cursor_x = drn_core.clamp(cursor_x + SCREEN_W * outputs[0], 0.0, float(SCREEN_W))
-        cursor_y = drn_core.clamp(cursor_y + SCREEN_H * outputs[1], 0.0, float(SCREEN_H))
+        # 新版 y ∈ [0,1]，以 0.5 为中点映射到双向位移：
+        #   y=0.0 → -dim*0.5（最左/最上）
+        #   y=0.5 → 0（不动）
+        #   y=1.0 → +dim*0.5（最右/最下）
+        cursor_x = drn_core.clamp(cursor_x + SCREEN_W * (outputs[0] - 0.5), 0.0, float(SCREEN_W))
+        cursor_y = drn_core.clamp(cursor_y + SCREEN_H * (outputs[1] - 0.5), 0.0, float(SCREEN_H))
         view_y = drn_core.clamp(
-            view_y + SCREEN_H * outputs[2],
+            view_y + SCREEN_H * (outputs[2] - 0.5),
             float(drn_core.VIEW_Y_MIN), float(drn_core.VIEW_Y_MAX),
         )
-        click = outputs[3] > 0.0
+        click = outputs[3] > 0.5
 
         mouse_positions.append((round(cursor_x, 2), round(cursor_y, 2)))
         if click:
